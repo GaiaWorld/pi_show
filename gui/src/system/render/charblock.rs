@@ -940,26 +940,17 @@ fn modify_color<C: HalContext + 'static>(
 fn modify_font(
     index: usize,
     render_obj: &mut RenderObj,
-    tex_font: &TexFont,
+    _tex_font: &TexFont,
     font_sheet: &FontSheet,
     notify: &NotifyImpl,
     default_sampler: &Handle<SamplerRes>,
-    point_sampler: &Handle<SamplerRes>, // 点采样sampler
+    _point_sampler: &Handle<SamplerRes>, // 点采样sampler（canvas 字体已改用线性采样）
 ) {
     notify.modify_event(index, "ubo", 0);
-    // 如果是canvas 字体绘制类型， 并且绘制fontsize 与字体本身fontsize一致， 应该使用点采样
-    let sampler = if tex_font.is_pixel {
-		render_obj
-        .paramter
-        .set_texture("texture", (&font_sheet.get_font_tex().bind, &point_sampler));
-    } else {
-		render_obj
+    // canvas 字体改用线性采样：NEAREST 在亚像素移动时边缘纹素会跳动
+    render_obj
         .paramter
         .set_texture("texture", (&font_sheet.get_font_tex().bind, &default_sampler));
-		// render_obj
-        // .paramter
-        // .set_texture("texture", (&tex_font.textures.as_ref().unwrap()[0].bind, &default_sampler));
-    };
 }
 
 #[inline]
