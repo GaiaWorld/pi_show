@@ -34,8 +34,6 @@ let canvas_text_vs_code = `
 
     void main() {
 		vec4 p1 = worldMatrix * vec4(position.x, position.y, 1.0, 1.0);
-		p1.x = ceil(p1.x);
-		p1.y = ceil(p1.y);
 		p1 = viewMatrix * p1;
         vec4 p = projectMatrix * p1;
 
