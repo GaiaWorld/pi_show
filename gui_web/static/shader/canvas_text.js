@@ -201,9 +201,14 @@ let canvas_text_fs_code = `
     #endif
     
     vec4 sample = texture2D(texture, vUV);
-    c = alpha * (sample.r * strokeColor + sample.g * c);
-    // c.a = 1.0 - sample.b;
-    c.a = clamp(sample.a - sample.b, 0.0, 1.0); // 应该 c.a = 1.0 - sample.b, 由于纹理坐标误差， 导致采样到纹理的空白处（rgba都为0）， 会看到一条黑线
+    // 背景只需 g=0、b=1（#00f 或 #f0f 都行）：b 给总覆盖率，g 给填充覆盖率，其余算描边。
+    // 不依赖背景的 r 通道，洋红背景不会串进描边；线性采样下颜色按覆盖率归一化，避免二次乘 alpha。
+    float cov = clamp(1.0 - sample.b, 0.0, 1.0);
+    float fillCov = clamp(sample.g, 0.0, 1.0);
+    float strokeCov = max(cov - fillCov, 0.0);
+    float maskSum = max(fillCov + strokeCov, 0.0001);
+    c.rgb = (strokeCov * strokeColor.rgb + fillCov * c.rgb) / maskSum;
+    c.a = cov * c.a;
     
     #ifdef HSV
         vec3 hsv = rgb2hsv(c.rgb);
